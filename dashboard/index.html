@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LerengWatch — Sistem Kendali Risiko Lereng</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="earth-bg" aria-hidden="true"></div>
+  <div class="topo-lines" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" role="img">
+          <path d="M10 43c8-19 23-30 44-33-2 20-13 35-34 42-4 1-8-1-10-5z" fill="currentColor" opacity=".96"/>
+          <path d="M19 44c8-12 18-20 31-27" fill="none" stroke="#062114" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+          <path d="M12 50c13-1 25-4 39-11" fill="none" stroke="#062114" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+        </svg>
+      </div>
+      <div>
+        <strong>LerengWatch</strong>
+        <span>Sistem Risiko Lereng</span>
+      </div>
+    </div>
+
+    <nav class="topnav" aria-label="Navigasi dashboard">
+      <a href="#overview">Overview</a>
+      <a href="#kendali">Alur Kendali</a>
+      <a href="#sensor">Sensor</a>
+      <a href="#grafik">Grafik</a>
+      <a href="#health">Health</a>
+      <a href="#timeline">Timeline</a>
+    </nav>
+
+    <div class="top-actions">
+      <span id="connectionLabel" class="live-pill">Menghubungkan Firebase...</span>
+      <span id="clock" class="clock">--:--:-- WIB</span>
+      <button id="adminOpen" class="btn admin-btn" type="button"><span class="btn-icon" aria-hidden="true">✦</span> Panel Kendali</button>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <section id="overview" class="hero-grid">
+      <article class="card hero-card">
+        <div class="hero-kicker">
+          <span class="signal-dot"></span>
+          <span id="dataSourceLabel">Live dari Firebase</span>
+          <span class="region-chip">Indonesia / WIB</span>
+        </div>
+        <h1>Pusat kendali risiko lereng, longsor, dan getaran bumi.</h1>
+        <p>
+          ESP32 memantau kelembaban tanah, kemiringan, dan getaran dari ADXL345. Firebase RTDB
+          menjadi jalur realtime untuk membaca kondisi, mengatur threshold, dan mengunci command admin.
+        </p>
+
+        <div class="station-row">
+          <div class="station-card">
+            <span>Stasiun</span>
+            <strong id="stationName">Lereng Utama</strong>
+          </div>
+          <div class="station-card">
+            <span>Lokasi</span>
+            <strong id="stationLocation">Indonesia - WIB</strong>
+          </div>
+          <div class="station-card">
+            <span>Database</span>
+            <strong>Firebase RTDB</strong>
+          </div>
+        </div>
+
+        <div class="command-bar" aria-label="Kontrol cepat alarm">
+          <button id="muteBtn" class="btn danger" type="button"><span class="btn-icon" aria-hidden="true">🔕</span> Mute Alarm</button>
+          <button id="unmuteBtn" class="btn primary" type="button"><span class="btn-icon" aria-hidden="true">🟢</span> Aktifkan Alarm</button>
+          <button id="refreshBtn" class="btn ghost" type="button"><span class="btn-icon" aria-hidden="true">↻</span> Refresh Data</button>
+        </div>
+      </article>
+
+      <article id="statusCard" class="card status-card aman">
+        <div class="status-head">
+          <span class="status-label">Status Sistem</span>
+          <span id="statusIcon" class="status-icon">🛡️</span>
+        </div>
+        <strong id="statusText" class="status-text">AMAN</strong>
+        <p id="statusDesc">Sistem monitoring aktif dan lereng berada pada kondisi normal.</p>
+        <div id="reasonList" class="reason-list" aria-label="Alasan status">
+          <span>Menunggu analisis sensor...</span>
+        </div>
+
+        <div class="risk-block">
+          <div class="risk-top">
+            <span>Risk Score</span>
+            <strong id="riskScore">0%</strong>
+          </div>
+          <div class="risk-track"><span id="riskFill"></span></div>
+        </div>
+
+        <div class="status-footer">
+          <span>Update</span>
+          <strong id="lastUpdate">-</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="system-strip" aria-label="Ringkasan sistem">
+      <div class="strip-item"><span>Mode</span><strong id="modeStatus">AUTO</strong></div>
+      <div class="strip-item"><span>Alarm</span><strong id="alarmStatus">AKTIF</strong></div>
+      <div class="strip-item"><span>Device</span><strong id="onlineStatus">ONLINE</strong></div>
+      <div class="strip-item"><span>WiFi RSSI</span><strong id="wifiStatus">-</strong></div>
+      <div class="strip-item"><span>Last Seen</span><strong id="lastSeenStatus">-</strong></div>
+      <div class="strip-item"><span>Firmware</span><strong id="firmwareStatus">-</strong></div>
+      <div class="strip-item"><span>Terrain</span><strong id="terrainState">Stabil</strong></div>
+      <div class="strip-item"><span>Stability</span><strong id="stabilityValue">100%</strong></div>
+    </section>
+
+    <section id="kendali" class="section-head">
+      <div>
+        <span class="eyebrow">Control Logic</span>
+        <h2>Alur kendali peringatan dini</h2>
+      </div>
+      <p>Dashboard ini bukan hanya menampilkan angka; sistem membaca feedback sensor, menghitung risiko, lalu mengendalikan pola alarm melalui ESP32 dan Firebase.</p>
+    </section>
+
+    <section class="flow-grid" aria-label="Alur sistem kendali">
+      <article class="flow-card"><span>01</span><i>🌱</i><strong>Sensor Lapangan</strong><p>Soil moisture, tilt, dan vibration menjadi feedback kondisi lereng.</p></article>
+      <article class="flow-card"><span>02</span><i>🧠</i><strong>ESP32 Controller</strong><p>Data difilter, dikalibrasi, diberi risk score, lalu masuk state AMAN/WASPADA/BAHAYA.</p></article>
+      <article class="flow-card"><span>03</span><i>🔥</i><strong>Firebase RTDB</strong><p>Setpoint, command, mode, dan data realtime tersinkron ke dashboard.</p></article>
+      <article class="flow-card"><span>04</span><i>🔊</i><strong>Alarm Adaptif</strong><p>Buzzer dikendalikan bertingkat: mati, beep lambat, beep cepat, mute, atau manual.</p></article>
+    </section>
+
+    <section id="sensor" class="section-head">
+      <div>
+        <span class="eyebrow">Sensor Field</span>
+        <h2>Data realtime dari lereng</h2>
+      </div>
+      <p>Soil membaca potensi kejenuhan tanah, tilt membaca perubahan posisi lereng, sedangkan vibration memperkuat sisi monitoring gempa.</p>
+    </section>
+
+    <section class="sensor-grid">
+      <article class="metric-card soil-card">
+        <div class="metric-icon icon-soil" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21v-7"/><path d="M12 14c-4.8-.2-7.6-3-8.4-8.5C8.8 5.3 11.7 8 12 14Z"/><path d="M12 14c4.8-.2 7.6-3 8.4-8.5C15.2 5.3 12.3 8 12 14Z"/></svg></div>
+        <span>Soil Moisture</span>
+        <strong id="soil">0</strong>
+        <small id="soilPercentNote">ADC • 0% lembab</small>
+      </article>
+      <article class="metric-card tilt-card">
+        <div class="metric-icon icon-tilt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 19h18"/><path d="M4 18 10.2 7.5 14 14l2-3 4 7"/><path d="M10.2 7.5 12 18"/></svg></div>
+        <span>Tilt / Kemiringan</span>
+        <strong id="tilt">0.00°</strong>
+        <small>Perubahan sudut lereng</small>
+      </article>
+      <article class="metric-card vibration-card">
+        <div class="metric-icon icon-vibe" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12c2.2-4 4.4-4 6.6 0s4.4 4 6.6 0 4.4-4 6.6 0"/><path d="M3 17c1.5-2.4 3-2.4 4.5 0s3 2.4 4.5 0 3-2.4 4.5 0 3 2.4 4.5 0" opacity=".58"/></svg></div>
+        <span>Getaran ADXL345</span>
+        <strong id="vibration">0.00</strong>
+        <small>Indikasi getaran/gempa</small>
+      </article>
+      <article class="metric-card axes-card">
+        <div class="metric-icon icon-axis" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4 4-1.6Z"/></svg></div>
+        <span>Axis ADXL345</span>
+        <div class="axis-values">
+          <b>X <em id="x">0.00</em></b>
+          <b>Y <em id="y">0.00</em></b>
+          <b>Z <em id="z">0.00</em></b>
+        </div>
+        <small>Akselerasi 3-axis</small>
+      </article>
+    </section>
+
+    <section class="analysis-grid">
+      <article class="card terrain-card">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">Terrain Lens</span>
+            <h2>Visual lereng</h2>
+          </div>
+          <span class="mini-badge">Nature Mode</span>
+        </div>
+
+        <div class="terrain-visual" aria-label="Ilustrasi lereng dan pohon">
+          <div class="sun"></div>
+          <div class="cloud c1"></div>
+          <div class="cloud c2"></div>
+          <div class="hill back"></div>
+          <div class="hill front"></div>
+          <div class="tree t1"><i></i></div>
+          <div class="tree t2"><i></i></div>
+          <div class="tree t3"><i></i></div>
+          <div class="sensor-pin"></div>
+          <div id="gaugeNeedle" class="tilt-needle"></div>
+        </div>
+
+        <div class="terrain-stats">
+          <div><span>Sudut</span><strong id="gaugeValue">0.00°</strong></div>
+          <div><span>Reason</span><strong id="reasonStatus">-</strong></div>
+        </div>
+      </article>
+
+      <article class="card recommendation-card">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">Rekomendasi</span>
+            <h2>Langkah operator</h2>
+          </div>
+        </div>
+        <div id="recommendations" class="recommendation-list">
+          <div class="recommendation-item">
+            <strong>Kondisi Stabil</strong>
+            <p>Menunggu data realtime dari Firebase.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section id="health" class="section-head">
+      <div>
+        <span class="eyebrow">Device Health</span>
+        <h2>Kesehatan perangkat</h2>
+      </div>
+      <p>Bagian ini membantu demo IoT: terlihat apakah ESP32 online, seberapa kuat WiFi, dan kapan data terakhir masuk.</p>
+    </section>
+
+    <section class="health-grid">
+      <article class="health-card"><span>Firebase</span><strong id="healthFirebase">Menghubungkan</strong><small id="healthDelay">Delay: -</small></article>
+      <article class="health-card"><span>ESP32</span><strong id="healthDevice">-</strong><small id="healthIp">IP: -</small></article>
+      <article class="health-card"><span>Uptime</span><strong id="healthUptime">-</strong><small id="healthFirmware">Firmware: -</small></article>
+      <article class="health-card"><span>Signal</span><strong id="healthRssi">-</strong><small>RSSI WiFi</small></article>
+    </section>
+
+    <section id="grafik" class="section-head">
+      <div>
+        <span class="eyebrow">Grafik Realtime</span>
+        <h2>Trend sensor</h2>
+      </div>
+      <p>Chart memisahkan soil, tilt, risk, dan getaran supaya monitoring longsor serta gempa terbaca jelas.</p>
+    </section>
+
+    <section class="chart-grid">
+      <article class="card chart-card">
+        <div class="card-head"><h3>Tilt</h3><span>°</span></div>
+        <div class="chart-box"><canvas id="tiltChart"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <div class="card-head"><h3>Soil</h3><span>ADC</span></div>
+        <div class="chart-box"><canvas id="soilChart"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <div class="card-head"><h3>Risk</h3><span>%</span></div>
+        <div class="chart-box"><canvas id="riskChart"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <div class="card-head"><h3>Getaran</h3><span>m/s²</span></div>
+        <div class="chart-box"><canvas id="vibrationChart"></canvas></div>
+      </article>
+    </section>
+
+    <section id="timeline" class="card timeline-card">
+      <div class="card-head log-head">
+        <div>
+          <span class="eyebrow">Event Timeline</span>
+          <h2>Jejak keputusan sistem</h2>
+          <p>Timeline menampilkan perubahan status, alarm, dan penyebab utama termasuk getaran.</p>
+        </div>
+      </div>
+      <div id="timelineBody" class="timeline-body">
+        <div class="timeline-empty">Belum ada event.</div>
+      </div>
+    </section>
+
+    <section id="log" class="card log-card">
+      <div class="card-head log-head">
+        <div>
+          <span class="eyebrow">Riwayat</span>
+          <h2>Log pembacaan</h2>
+          <p id="logCounter">0 data tersimpan di browser</p>
+        </div>
+        <div class="log-tools">
+          <input id="searchLog" type="search" placeholder="Cari status / sumber / alasan..." />
+          <button id="exportCsvBtn" class="btn ghost" type="button">Export CSV</button>
+          <button id="exportTxtBtn" class="btn ghost" type="button">Export Ringkasan</button>
+          <button id="clearLogBtn" class="btn soft-danger" type="button">Bersihkan</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Status</th>
+              <th>Tilt</th>
+              <th>Soil</th>
+              <th>Risk</th>
+              <th>Vibration</th>
+              <th>Alarm</th>
+              <th>Alasan</th>
+              <th>Sumber</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+            <tr><td colspan="9">Belum ada data monitoring.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="adminOverlay" class="admin-overlay" hidden></div>
+  <aside id="adminDrawer" class="admin-drawer" aria-hidden="true" aria-label="Panel kendali admin">
+    <div class="drawer-head">
+      <div>
+        <span class="eyebrow">Control Panel</span>
+        <h2>Panel Kendali</h2>
+      </div>
+      <button id="adminClose" class="icon-btn" type="button" aria-label="Tutup panel">×</button>
+    </div>
+
+    <div id="adminLogin" class="admin-login">
+      <p>Panel ini terkunci. Login diperlukan sebelum mengubah threshold, mode kendali, kalibrasi, atau command Firebase.</p>
+      <div class="lock-card"><span>🔐</span><strong>Admin-only control</strong><small>Default PIN: admin123</small></div>
+      <label>PIN Admin</label>
+      <input id="adminPin" type="password" placeholder="Default: admin123" />
+      <button id="adminLoginBtn" class="btn primary full" type="button">Masuk</button>
+      <p id="adminError" class="error-text"></p>
+    </div>
+
+    <div id="adminPanel" class="admin-panel" hidden>
+      <div class="admin-status">
+        <span>Supabase Log</span>
+        <strong id="supabaseStatus">-</strong>
+      </div>
+
+      <div class="admin-actions-grid">
+        <button id="mute5Btn" class="btn warn" type="button">Mute 5 Menit</button>
+        <button id="testAlarmBtn" class="btn danger" type="button">Test Alarm</button>
+        <button id="calibrateBtn" class="btn ghost" type="button">Kalibrasi ADXL</button>
+        <button id="indonesiaPresetBtn" class="btn primary" type="button">Preset Indonesia</button>
+      </div>
+
+      <div class="admin-section admin-note">
+        <h3>Proteksi admin</h3>
+        <p>Panel ini terkunci oleh PIN untuk demo. Untuk deploy publik, pakai file <b>database.rules.secure-template.json</b> agar write ke <code>/config</code> dan <code>/commands</code> hanya bisa dilakukan admin Firebase.</p>
+      </div>
+
+      <div class="admin-section">
+        <h3>Identitas stasiun</h3>
+        <label>Nama Stasiun</label>
+        <input id="stationNameInput" type="text" />
+        <label>Lokasi</label>
+        <input id="locationInput" type="text" />
+      </div>
+
+      <div class="admin-section">
+        <h3>Mode kendali</h3>
+        <div class="admin-actions-grid two">
+          <button id="autoModeBtn" class="btn primary" type="button">AUTO</button>
+          <button id="manualModeBtn" class="btn ghost" type="button">MANUAL</button>
+          <button id="manualAlarmOnBtn" class="btn danger" type="button">Manual Alarm ON</button>
+          <button id="manualAlarmOffBtn" class="btn ghost" type="button">Manual Alarm OFF</button>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <h3>Preset cepat pengujian</h3>
+        <div class="admin-actions-grid two">
+          <button id="presetNormalBtn" class="btn primary" type="button">Tanah Normal</button>
+          <button id="presetRainBtn" class="btn warn" type="button">Hujan / Basah</button>
+          <button id="presetDryBtn" class="btn ghost" type="button">Tanah Kering</button>
+          <button id="presetQuakeBtn" class="btn danger" type="button">Getaran / Gempa</button>
+        </div>
+      </div>
+
+      <div class="admin-section compact-form">
+        <h3>Threshold sensor</h3>
+        <div class="form-grid">
+          <label>Tilt Waspada<input id="tiltWarnInput" type="number" step="0.1" /></label>
+          <label>Tilt Bahaya<input id="tiltDangerInput" type="number" step="0.1" /></label>
+          <label>Soil ADC Waspada<input id="soilWarnInput" type="number" /></label>
+          <label>Soil ADC Bahaya<input id="soilDangerInput" type="number" /></label>
+          <label>Soil % Waspada<input id="soilPercentWarnInput" type="number" /></label>
+          <label>Soil % Bahaya<input id="soilPercentDangerInput" type="number" /></label>
+          <label>Vibration Waspada<input id="vibrationWarnInput" type="number" step="0.1" /></label>
+          <label>Vibration Bahaya<input id="vibrationDangerInput" type="number" step="0.1" /></label>
+        </div>
+      </div>
+
+      <div class="admin-section compact-form">
+        <h3>Kalibrasi soil</h3>
+        <div class="form-grid">
+          <label>ADC Tanah Kering<input id="soilDryInput" type="number" /></label>
+          <label>ADC Tanah Basah<input id="soilWetInput" type="number" /></label>
+        </div>
+        <div class="admin-actions-grid two">
+          <button id="setSoilDryBtn" class="btn ghost" type="button">Set Soil Kering</button>
+          <button id="setSoilWetBtn" class="btn ghost" type="button">Set Soil Basah</button>
+        </div>
+      </div>
+
+      <div class="admin-section compact-form">
+        <h3>Stabilitas kendali</h3>
+        <div class="form-grid">
+          <label>Sampling ms<input id="sampleIntervalInput" type="number" /></label>
+          <label>Confirm Samples<input id="confirmSamplesInput" type="number" /></label>
+          <label>Recover Samples<input id="recoverSamplesInput" type="number" /></label>
+        </div>
+      </div>
+
+      <div class="admin-section toggles">
+        <label><input id="soilWetModeToggle" type="checkbox" /> ADC makin kecil = makin basah</label>
+        <label><input id="useSoilPercentToggle" type="checkbox" /> Kendali soil pakai persen</label>
+        <label><input id="demoToggle" type="checkbox" /> Demo mode browser</label>
+        <label><input id="sirenToggle" type="checkbox" /> Sirine browser saat bahaya</label>
+        <label><input id="enableSupabaseLogToggle" type="checkbox" /> Simpan log ke Supabase</label>
+      </div>
+
+      <div class="drawer-actions">
+        <button id="saveSettingsBtn" class="btn primary" type="button">Simpan Lokal</button>
+        <button id="publishSettingsBtn" class="btn admin-btn" type="button">Kirim Config Firebase</button>
+        <button id="resetSettingsBtn" class="btn ghost" type="button">Reset</button>
+        <button id="adminLogoutBtn" class="btn soft-danger" type="button">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>

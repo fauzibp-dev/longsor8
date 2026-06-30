@@ -1,0 +1,22 @@
+ISI PAKET FINAL:
+
+- dashboard/
+  Folder dashboard web untuk deploy ke Vercel.
+
+- REPAIR_FINAL_FIREBASE.ino
+  Firmware ESP32 final.
+
+- README_FINAL_PROJECT.md
+  Dokumentasi project final.
+
+- README_EARTH_UI_FINAL.md
+  Dokumentasi UI tema alam.
+
+- README_LAYOUT_FIREBASE_FIX.md
+  Catatan fix layout, Firebase boot, dan deploy.
+
+- database.rules.demo.json
+  Rules Firebase untuk demo/ujicoba cepat.
+
+- database.rules.secure-template.json
+  Template rules aman, perlu Auth/custom claims sebelum dipakai.

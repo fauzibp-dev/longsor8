@@ -1,0 +1,47 @@
+{
+  "rules": {
+    ".read": true,
+    "config": {
+      ".write": "auth != null && auth.token.admin === true"
+    },
+    "commands": {
+      ".write": "auth != null && auth.token.admin === true"
+    },
+    "mute": {
+      ".write": "auth != null && auth.token.admin === true"
+    },
+    "calibration": {
+      ".write": "auth != null && (auth.token.admin === true || auth.token.device === true)"
+    },
+    "sensor": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "device": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "soil": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "tilt": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "vibration": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "risk": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "status": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "x": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "y": {
+      ".write": "auth != null && auth.token.device === true"
+    },
+    "z": {
+      ".write": "auth != null && auth.token.device === true"
+    }
+  }
+}

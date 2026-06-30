@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Smart Landslide Monitoring System</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<div class="bg-animation"></div>
+
+<div class="container">
+
+<header>
+
+<div>
+<h1>🌍 Smart Landslide Monitoring</h1>
+<p>ESP32 • Firebase • Real Time Monitoring</p>
+</div>
+
+<div class="time-box">
+<span id="clock">00:00:00</span>
+</div>
+
+</header>
+
+<!-- STATUS -->
+
+<section class="status-section">
+
+<div id="statusCard" class="status-card aman">
+
+<h2 id="statusText">AMAN</h2>
+
+<p>Sistem Monitoring Aktif</p>
+
+</div>
+
+</section>
+
+<!-- CARD SENSOR -->
+
+<section class="cards">
+
+<div class="card">
+<div class="icon">💧</div>
+<h3>Kelembaban Tanah</h3>
+<div id="soil" class="value">0</div>
+</div>
+
+<div class="card">
+<div class="icon">📐</div>
+<h3>Kemiringan</h3>
+<div id="tilt" class="value">0°</div>
+</div>
+
+<div class="card">
+<div class="icon">📈</div>
+<h3>Sumbu X</h3>
+<div id="x" class="value">0</div>
+</div>
+
+<div class="card">
+<div class="icon">📈</div>
+<h3>Sumbu Y</h3>
+<div id="y" class="value">0</div>
+</div>
+
+<div class="card">
+<div class="icon">📈</div>
+<h3>Sumbu Z</h3>
+<div id="z" class="value">0</div>
+</div>
+
+<div class="card">
+<div class="icon">🔔</div>
+<h3>Alarm</h3>
+<div id="alarmStatus" class="value">
+AKTIF
+</div>
+</div>
+
+</section>
+
+<!-- GAUGE -->
+
+<section class="gauge-wrapper">
+
+<div class="glass">
+
+<h2>Kemiringan Lereng</h2>
+
+<div class="gauge">
+
+<div class="gauge-body">
+
+<div id="needle" class="needle"></div>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- CHART -->
+
+<section class="chart-grid">
+
+<div class="chart-card">
+
+<h2>Grafik Kemiringan Realtime</h2>
+
+<canvas id="tiltChart"></canvas>
+
+</div>
+
+<div class="chart-card">
+
+<h2>Grafik Kelembaban Tanah</h2>
+
+<canvas id="soilChart"></canvas>
+
+</div>
+
+</section>
+
+<!-- EVENT -->
+
+<section class="log-card">
+
+<h2>Riwayat Monitoring</h2>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Waktu</th>
+<th>Status</th>
+<th>Tilt</th>
+<th>Soil</th>
+</tr>
+
+</thead>
+
+<tbody id="logBody">
+
+</tbody>
+
+</table>
+
+</section>
+
+<!-- BUTTON -->
+
+<section class="button-group">
+
+<button id="muteBtn" class="mute">
+🔕 MUTE ALARM
+</button>
+
+<button id="unmuteBtn" class="unmute">
+🔔 AKTIFKAN ALARM
+</button>
+
+</section>
+
+<footer>
+
+Smart Landslide Monitoring System © 2026
+
+</footer>
+
+</div>
+
+<script type="module" src="script.js"></script>
+
+</body>
+
+</html>
